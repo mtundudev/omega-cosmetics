@@ -132,7 +132,7 @@ def init_db(db: Session = None) -> None:
     contact_columns = {column["name"] for column in inspect(engine).get_columns("contact_inquiries")}
     contact_migrations = {
         "reply_message": "TEXT",
-        "replied_at": "DATETIME",
+        "replied_at": "TIMESTAMP",
     }
     with engine.begin() as connection:
         for column_name, column_definition in contact_migrations.items():

@@ -1,8 +1,8 @@
 import hashlib
 import hmac
 import secrets
-from typing import List, Dict, Any
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from typing import List, Dict, Any, Optional
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from backend.app.db.session import get_db
 from backend.app.core.config import settings
@@ -296,14 +296,21 @@ def list_orders(
 
 
 @router.get("/{order_ref}", response_model=OrderOut)
-def get_order_details(order_ref: str, db: Session = Depends(get_db)):
-    """Look up an order by its reference code (e.g., MC-20261114-1234)."""
-    order = service_get_order_by_ref(db=db, order_ref=order_ref)
-    if not order:
+def get_order_details(
+    order_ref: str,
+    access_token: Optional[str] = Query(
+        None,
+        description="Token ya oda iliyotolewa wakati wa kuagiza",
+    ),
+    db: Session = Depends(get_db),
+):
+    """Look up an order using its reference and the customer's access token."""
+    if not access_token:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Order haikupatikana."
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token ya oda inahitajika."
         )
+    order = _get_order_for_customer(db, order_ref, access_token)
     return OrderOut(
         id=order.id,
         order_ref=order.order_ref,

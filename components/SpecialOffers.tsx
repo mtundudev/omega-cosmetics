@@ -47,7 +47,7 @@ export default function SpecialOffers({ products, loading, error }: SpecialOffer
                     fill
                     sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                     className="object-cover"
-                    unoptimized={product.image.startsWith("/uploads/")}
+                    unoptimized={!product.image.startsWith("/")}
                     onError={handleMissingProductImage}
                   />
                   <span className="absolute left-4 top-4 rounded-full bg-rose-dark px-4 py-2 text-sm font-bold text-white shadow">

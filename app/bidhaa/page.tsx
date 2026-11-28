@@ -10,17 +10,26 @@ import { useSitePreferences } from "@/lib/preferences";
 
 export default function ProductsPage() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [query, setQuery] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState("");
   const { t, language } = useSitePreferences();
 
   useEffect(() => {
+    const timer = window.setTimeout(() => setQuery(searchTerm.trim()), 200);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm]);
+
+  useEffect(() => {
     let active = true;
 
     async function loadProducts() {
       try {
-        const response = await fetch(`${API_BASE_URL}/products?limit=100`);
+        if (active) setLoading(true);
+        const params = new URLSearchParams({ limit: "100" });
+        if (query) params.set("search", query);
+        const response = await fetch(`${API_BASE_URL}/products?${params.toString()}`);
         const result = (await response.json()) as Parameters<typeof toCatalogProduct>[0][] | { detail?: unknown };
         if (!response.ok || !Array.isArray(result)) {
           throw new Error(getApiError(result, "Imeshindikana kupakia bidhaa."));
@@ -44,18 +53,12 @@ export default function ProductsPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [query]);
 
   useEffect(() => {
     const search = new URLSearchParams(window.location.search).get("search");
     if (search) setSearchTerm(search);
   }, []);
-
-  const normalizedSearch = searchTerm.trim().toLowerCase();
-  const filteredProducts = products.filter((product) =>
-    [product.name, product.category, product.description]
-      .some((value) => value.toLowerCase().includes(normalizedSearch))
-  );
 
   return (
     <div className="container-page py-16 md:py-24">
@@ -87,7 +90,7 @@ export default function ProductsPage() {
         </p>
       ) : (
         <div className="mt-8">
-          <ProductGrid products={filteredProducts} />
+          <ProductGrid products={products} />
         </div>
       )}
     </div>

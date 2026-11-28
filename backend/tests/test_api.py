@@ -195,13 +195,23 @@ def run_all_tests():
         assert order_ref.startswith("MC-")
         print(f"  Order creation: OK (Ref: {order_ref})")
 
-        print("Testing order retrieval by ref...")
-        res = client.get(f"/api/v1/orders/{order_ref}")
+        print("Testing protected order retrieval by ref...")
+        missing_token = client.get(f"/api/v1/orders/{order_ref}")
+        assert missing_token.status_code == 401
+        wrong_token = client.get(
+            f"/api/v1/orders/{order_ref}",
+            params={"access_token": "token-siyo-sahihi"},
+        )
+        assert wrong_token.status_code == 403
+        res = client.get(
+            f"/api/v1/orders/{order_ref}",
+            params={"access_token": access_token},
+        )
         assert res.status_code == 200
         order_data = res.json()
         assert order_data["customer_name"] == "Fatma Said"
         assert order_data["total"] == expected_total
-        print("  Order retrieval: OK")
+        print("  Order retrieval (token protected): OK")
 
         checkout = client.post(
             f"/api/v1/orders/{order_ref}/checkout",

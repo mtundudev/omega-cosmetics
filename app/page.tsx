@@ -101,7 +101,7 @@ export default function HomePage() {
                   fill
                   priority={index === 0}
                   sizes="(min-width: 1024px) 48vw, 100vw"
-                  unoptimized={slide.image_path.startsWith("/uploads/")}
+                  unoptimized={!slide.image_path.startsWith("/")}
                   className={`absolute inset-0 object-cover object-center transition-opacity duration-1000 ${
                     index === (activeSlide % Math.max(slides.length, 1)) ? "opacity-100" : "opacity-0"
                   } ${index === (activeSlide % Math.max(slides.length, 1)) ? "motion-safe:animate-heroZoom" : ""}`}

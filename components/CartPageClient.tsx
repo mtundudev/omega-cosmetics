@@ -404,7 +404,8 @@ export default function CartPageClient() {
       setErrorMessage("Tafadhali jaza jina, namba ya simu, na anuani sahihi.");
       return;
     }
-    if (paymentMethod === "online" && !email.includes("@")) {
+    const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    if (paymentMethod === "online" && !validEmail) {
       setStatus("error");
       setErrorMessage("Weka barua pepe sahihi kwa malipo ya mtandaoni.");
       return;
@@ -465,7 +466,6 @@ export default function CartPageClient() {
       setCustomerInfo(customer);
       clearCart();
       setStep("success");
-      let savedForReturn = false;
       if (createdRef && accessToken) {
         try {
           window.sessionStorage.setItem(
@@ -481,7 +481,6 @@ export default function CartPageClient() {
               paymentMethod
             })
           );
-          savedForReturn = true;
         } catch {
           if (paymentMethod === "online") {
             setPaymentError(
@@ -492,7 +491,6 @@ export default function CartPageClient() {
       }
 
       if (paymentMethod === "online") {
-        if (!testMode && !savedForReturn) return;
         try {
           const checkoutResponse = await fetch(
             `${API_BASE_URL}/orders/${encodeURIComponent(createdRef)}/checkout`,

@@ -136,6 +136,7 @@ Arifa za oda hutumwa kwa `ORDER_NOTIFICATION_EMAIL`; ikiwa imeachwa tupu, backen
 
 ## Checklist ya kabla ya deployment
 
+- Anza na `backend/.env.production.example`: ina mipangilio yote inayohitajika na `APP_ENV=production`, HTTPS, cookie salama, Supabase Storage na SMTP. Badilisha kila placeholder kwenye secret variables za host; usiiweke kwenye Git.
 - Weka `NEXT_PUBLIC_API_BASE_URL` na `NEXT_PUBLIC_SITE_URL` kwenye mazingira ya frontend kabla ya build; tumia anwani halisi za HTTPS za API na tovuti.
 - Weka `APP_ENV=production`, `PAYMENT_MODE=manual` au `selcom`, `ADMIN_PASSWORD` yenye angalau herufi 12, `SECRET_KEY` yenye angalau herufi 32, na `COOKIE_SECURE=true`.
 - Weka `CORS_ORIGINS` kuwa origin halisi za frontend pekee, zote zikiwa HTTPS. Ikiwa frontend na API ziko kwenye tovuti tofauti, tumia `COOKIE_SAMESITE=none` pamoja na `COOKIE_SECURE=true`.

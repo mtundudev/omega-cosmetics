@@ -280,6 +280,52 @@ def run_all_tests():
         forbidden_service = client.post("/api/v1/services", json=service_payload)
         assert forbidden_service.status_code == 401
         client.post("/api/v1/admin/login", json={"password": "test-admin-password"})
+        admin_contacts = client.get("/api/v1/contact?limit=100")
+        maria_contact = next(item for item in admin_contacts.json() if item["email"] == "maria@example.com")
+        with patch("backend.app.api.endpoints.contact.send_contact_reply", return_value=True) as send_reply:
+            replied_contact = client.post(
+                f"/api/v1/contact/{maria_contact['id']}/reply",
+                json={"message": "Asante kwa ujumbe wako. Tutakusaidia hivi karibuni."},
+            )
+        assert replied_contact.status_code == 200
+        assert replied_contact.json()["replied"] is True
+        assert replied_contact.json()["reply_message"] == "Asante kwa ujumbe wako. Tutakusaidia hivi karibuni."
+        send_reply.assert_called_once_with(
+            "Maria Test",
+            "maria@example.com",
+            "Asante kwa ujumbe wako. Tutakusaidia hivi karibuni.",
+        )
+        with patch("backend.app.api.endpoints.contact.send_contact_reply", return_value=False):
+            failed_reply = client.post(
+                f"/api/v1/contact/{maria_contact['id']}/reply",
+                json={"message": "Jibu hili halipaswi kuhifadhiwa."},
+            )
+        assert failed_reply.status_code == 503
+        persisted_contact = client.get("/api/v1/contact?limit=100").json()
+        maria_contact_after_failure = next(item for item in persisted_contact if item["id"] == maria_contact["id"])
+        assert maria_contact_after_failure["reply_message"] == replied_contact.json()["reply_message"]
+        print("  Admin customer email reply: OK")
+
+        assert client.get("/api/v1/gallery?include_inactive=true").status_code == 200
+        gallery_image = client.post(
+            "/api/v1/gallery",
+            json={
+                "image_path": "/products/gallery-test.jpg",
+                "alt_sw": "Picha ya jaribio",
+                "alt_en": "Test gallery image",
+            },
+        )
+        assert gallery_image.status_code == 201
+        gallery_id = gallery_image.json()["id"]
+        assert any(image["id"] == gallery_id for image in client.get("/api/v1/gallery").json())
+        assert client.patch(
+            f"/api/v1/gallery/{gallery_id}",
+            json={"is_active": False},
+        ).status_code == 200
+        assert all(image["id"] != gallery_id for image in client.get("/api/v1/gallery").json())
+        assert client.delete(f"/api/v1/gallery/{gallery_id}").status_code == 204
+        print("  Admin gallery management: OK")
+
         created_service = client.post("/api/v1/services", json=service_payload)
         assert created_service.status_code == 201
         service_id = created_service.json()["id"]

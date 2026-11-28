@@ -5,6 +5,7 @@ from backend.app.models.product import Product
 from backend.app.models.review import Review
 from backend.app.models.admin_profile import AdminProfile
 from backend.app.models.service import StoreService
+from backend.app.models.gallery_image import GalleryImage
 from sqlalchemy import inspect, text
 
 INITIAL_REVIEWS = [
@@ -55,6 +56,39 @@ INITIAL_SERVICES = [
     },
 ]
 
+INITIAL_GALLERY_IMAGES = [
+    {
+        "image_path": "/products/Aesthetic_Makeup_Collection_Flatlay.jpg",
+        "alt_sw": "Mkusanyiko wa kifahari wa vipodozi na brashi za mapambo Omega Cosmetics",
+        "alt_en": "Luxury cosmetics collection and makeup brushes from Omega Cosmetics",
+    },
+    {
+        "image_path": "/products/makeup_artist_model.jpg",
+        "alt_sw": "Mteja aliyefanyiwa mapambo ya uso na wataalamu wa Omega Cosmetics",
+        "alt_en": "A customer wearing makeup by Omega Cosmetics artists",
+    },
+    {
+        "image_path": "/products/pinte.jpg",
+        "alt_sw": "Lipstick za kifahari za rangi mbalimbali za kuvutia",
+        "alt_en": "Luxury lipsticks in a range of vibrant shades",
+    },
+    {
+        "image_path": "/products/Bakina.jpg",
+        "alt_sw": "Eyeshadow palette ya rangi 12 za mapambo ya kisasa",
+        "alt_en": "A 12-color eyeshadow palette for modern makeup",
+    },
+    {
+        "image_path": "/products/Skincare.jpg",
+        "alt_sw": "Seti kamili ya bidhaa za utunzaji wa ngozi na uso",
+        "alt_en": "A complete skincare and face-care collection",
+    },
+    {
+        "image_path": "/products/Kuzeyhidayet25___Freepik.jpg",
+        "alt_sw": "Bidhaa za asili za utunzaji wa ngozi na kinga dhidi ya jua",
+        "alt_en": "Natural skincare products and sun protection",
+    },
+]
+
 
 def init_db(db: Session = None) -> None:
     """Create tables and seed only default reviews and services."""
@@ -80,6 +114,30 @@ def init_db(db: Session = None) -> None:
             if column_name not in order_columns:
                 connection.execute(
                     text(f"ALTER TABLE orders ADD COLUMN {column_name} {column_definition}")
+                )
+    profile_columns = {column["name"] for column in inspect(engine).get_columns("admin_profiles")}
+    profile_migrations = {
+        "role": "VARCHAR(120) NOT NULL DEFAULT 'Mmiliki wa Omega Cosmetics'",
+        "bio": "TEXT NOT NULL DEFAULT ''",
+        "phone": "VARCHAR(32) NOT NULL DEFAULT ''",
+        "email": "VARCHAR(254) NOT NULL DEFAULT ''",
+    }
+    with engine.begin() as connection:
+        for column_name, column_definition in profile_migrations.items():
+            if column_name not in profile_columns:
+                connection.execute(
+                    text(f"ALTER TABLE admin_profiles ADD COLUMN {column_name} {column_definition}")
+                )
+    contact_columns = {column["name"] for column in inspect(engine).get_columns("contact_inquiries")}
+    contact_migrations = {
+        "reply_message": "TEXT",
+        "replied_at": "DATETIME",
+    }
+    with engine.begin() as connection:
+        for column_name, column_definition in contact_migrations.items():
+            if column_name not in contact_columns:
+                connection.execute(
+                    text(f"ALTER TABLE contact_inquiries ADD COLUMN {column_name} {column_definition}")
                 )
 
     close_session = False
@@ -118,6 +176,10 @@ def init_db(db: Session = None) -> None:
         if db.query(StoreService).count() == 0:
             for service in INITIAL_SERVICES:
                 db.add(StoreService(**service))
+            db.commit()
+        if db.query(GalleryImage).count() == 0:
+            for index, image in enumerate(INITIAL_GALLERY_IMAGES):
+                db.add(GalleryImage(**image, sort_order=index))
             db.commit()
     finally:
         if close_session:

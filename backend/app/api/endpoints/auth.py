@@ -82,7 +82,7 @@ def _get_or_create_profile(db: Session) -> AdminProfile:
     profile = db.query(AdminProfile).filter(AdminProfile.id == 1).first()
     if profile:
         return profile
-    profile = AdminProfile(id=1, display_name="Msimamizi")
+    profile = AdminProfile(id=1, display_name="Msimamizi", role="Mmiliki wa Omega Cosmetics")
     db.add(profile)
     db.commit()
     db.refresh(profile)
@@ -97,6 +97,11 @@ def get_admin_profile(
     return _get_or_create_profile(db)
 
 
+@router.get("/public-profile", response_model=AdminProfileOut)
+def get_public_admin_profile(db: Session = Depends(get_db)):
+    return _get_or_create_profile(db)
+
+
 @router.put("/profile", response_model=AdminProfileOut)
 def update_admin_profile(
     profile_in: AdminProfileUpdate,
@@ -106,6 +111,10 @@ def update_admin_profile(
     profile = _get_or_create_profile(db)
     profile.display_name = profile_in.display_name.strip()
     profile.avatar_path = profile_in.avatar_path
+    profile.role = profile_in.role.strip()
+    profile.bio = profile_in.bio.strip()
+    profile.phone = profile_in.phone.strip()
+    profile.email = profile_in.email.strip()
     db.commit()
     db.refresh(profile)
     return profile

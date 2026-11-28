@@ -45,10 +45,25 @@ const config: Config = {
         fadeUp: {
           "0%": { opacity: "0", transform: "translateY(16px)" },
           "100%": { opacity: "1", transform: "translateY(0)" }
+        },
+        heroZoom: {
+          "0%": { transform: "scale(1.03)" },
+          "100%": { transform: "scale(1.12)" }
+        },
+        loginIn: {
+          "0%": { opacity: "0", transform: "scale(.96) translateY(18px)" },
+          "100%": { opacity: "1", transform: "scale(1) translateY(0)" }
+        },
+        dashboardIn: {
+          "0%": { opacity: "0", transform: "translateY(12px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" }
         }
       },
       animation: {
-        fadeUp: "fadeUp 0.7s ease-out forwards"
+        fadeUp: "fadeUp 0.7s ease-out forwards",
+        heroZoom: "heroZoom 5.5s ease-out both",
+        loginIn: "loginIn 0.55s cubic-bezier(.2,.8,.2,1) both",
+        dashboardIn: "dashboardIn 0.45s ease-out both"
       }
     }
   },

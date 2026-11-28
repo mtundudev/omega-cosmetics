@@ -11,6 +11,7 @@ export default function AdminLoginForm({ onSuccess }: AdminLoginFormProps) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,7 +34,8 @@ export default function AdminLoginForm({ onSuccess }: AdminLoginFormProps) {
         return;
       }
 
-      onSuccess();
+      setSuccess(true);
+      window.setTimeout(onSuccess, 650);
     } catch {
       setError("Hitilafu ya mtandao. Jaribu tena.");
       setLoading(false);
@@ -41,10 +43,16 @@ export default function AdminLoginForm({ onSuccess }: AdminLoginFormProps) {
   }
 
   return (
-    <div className="mx-auto max-w-sm rounded-3xl border border-plum/10 p-8">
-      <h1 className="font-display text-xl font-semibold text-plum">Admin Dashboard</h1>
-      <p className="mt-2 text-sm text-charcoal/70">
-        Weka password kuona takwimu za mauzo.
+    <div className="mx-auto w-full max-w-md animate-loginIn rounded-3xl border border-plum/10 bg-white p-5 shadow-2xl shadow-plum/10 sm:p-8">
+      <div className="mb-6 flex items-center gap-3">
+        <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-plum text-lg font-bold text-gold">Ω</div>
+        <div className="min-w-0">
+          <p className="section-eyebrow">Omega Cosmetics</p>
+          <h1 className="mt-1 font-display text-xl font-semibold text-plum sm:text-2xl">Owner Dashboard</h1>
+        </div>
+      </div>
+      <p className="text-sm leading-6 text-charcoal/70">
+        Ingia kwa akaunti ya mmiliki ili kusimamia duka, maudhui na wateja.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -58,12 +66,13 @@ export default function AdminLoginForm({ onSuccess }: AdminLoginFormProps) {
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className="w-full rounded-xl border border-plum/20 bg-cream px-4 py-2.5 text-sm outline-none focus:border-plum"
+            autoComplete="current-password"
+            className="min-h-12 w-full rounded-xl border border-plum/20 bg-cream px-4 py-3 text-base outline-none focus:border-plum sm:text-sm"
           />
         </div>
 
-        <button type="submit" disabled={loading} className="btn-primary w-full">
-          {loading ? "Inaingia..." : "Login"}
+        <button type="submit" disabled={loading || success} className="btn-primary min-h-12 w-full">
+          {success ? "✓ Karibu, Mmiliki" : loading ? "Inaingia..." : "Login"}
         </button>
 
         {error && (

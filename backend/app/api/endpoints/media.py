@@ -115,3 +115,27 @@ async def upload_admin_avatar(
     _: bool = Depends(require_admin),
 ):
     return {"path": await store_image(file, "profiles")}
+
+
+@router.post("/about")
+async def upload_about_image(
+    file: UploadFile = File(...),
+    _: bool = Depends(require_admin),
+):
+    return {"path": await store_image(file, "about")}
+
+
+@router.post("/landing")
+async def upload_landing_image(
+    file: UploadFile = File(...),
+    _: bool = Depends(require_admin),
+):
+    return {"path": await store_image(file, "landing")}
+
+
+@router.post("/gallery")
+async def upload_gallery_image(
+    file: UploadFile = File(...),
+    _: bool = Depends(require_admin),
+):
+    return {"path": await store_image(file, "gallery")}

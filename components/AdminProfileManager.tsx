@@ -5,7 +5,14 @@ import Image from "next/image";
 import { API_BASE_URL, getApiError } from "@/lib/api";
 import { useSitePreferences } from "@/lib/preferences";
 
-type AdminProfile = { display_name: string; avatar_path: string | null };
+type AdminProfile = {
+  display_name: string;
+  avatar_path: string | null;
+  role: string;
+  bio: string;
+  phone: string;
+  email: string;
+};
 type AdminProfileManagerProps = { onSaved: (profile: AdminProfile) => void };
 
 export default function AdminProfileManager({ onSaved }: AdminProfileManagerProps) {
@@ -13,6 +20,10 @@ export default function AdminProfileManager({ onSaved }: AdminProfileManagerProp
   const isEnglish = language === "en";
   const [displayName, setDisplayName] = useState("");
   const [avatarPath, setAvatarPath] = useState("");
+  const [role, setRole] = useState("");
+  const [bio, setBio] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [loading, setLoading] = useState(true);
@@ -31,6 +42,10 @@ export default function AdminProfileManager({ onSaved }: AdminProfileManagerProp
         setDisplayName(profile.display_name);
         setAvatarPath(profile.avatar_path ?? "");
         setPreview(profile.avatar_path ?? "");
+        setRole(profile.role ?? "");
+        setBio(profile.bio ?? "");
+        setPhone(profile.phone ?? "");
+        setEmail(profile.email ?? "");
       })
       .catch((loadError: unknown) => {
         if (active) setError(loadError instanceof Error ? loadError.message : "Imeshindikana kupakia wasifu.");
@@ -83,7 +98,14 @@ export default function AdminProfileManager({ onSaved }: AdminProfileManagerProp
         method: "PUT",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ display_name: displayName.trim(), avatar_path: nextAvatarPath || null })
+        body: JSON.stringify({
+          display_name: displayName.trim(),
+          avatar_path: nextAvatarPath || null,
+          role: role.trim(),
+          bio: bio.trim(),
+          phone: phone.trim(),
+          email: email.trim()
+        })
       });
       const result = (await response.json()) as AdminProfile | { detail?: unknown };
       if (!response.ok || !("display_name" in result)) {
@@ -92,6 +114,10 @@ export default function AdminProfileManager({ onSaved }: AdminProfileManagerProp
       setAvatarPath(result.avatar_path ?? "");
       setFile(null);
       setPreview(result.avatar_path ?? "");
+      setRole(result.role ?? "");
+      setBio(result.bio ?? "");
+      setPhone(result.phone ?? "");
+      setEmail(result.email ?? "");
       onSaved(result);
       setNotice(isEnglish ? "Profile saved." : "Wasifu umehifadhiwa.");
     } catch (saveError) {
@@ -122,11 +148,36 @@ export default function AdminProfileManager({ onSaved }: AdminProfileManagerProp
             {isEnglish ? "Choose a photo" : "Chagua picha"}
             <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => chooseFile(event.target.files?.[0] ?? null)} />
           </label>
+          {preview && (
+            <button
+              type="button"
+              onClick={() => { setFile(null); setAvatarPath(""); setPreview(""); }}
+              className="text-xs font-semibold text-red-700 hover:underline"
+            >
+              {isEnglish ? "Remove photo" : "Ondoa picha"}
+            </button>
+          )}
         </div>
         <div className="space-y-4">
           <label className="block space-y-1 text-sm font-medium text-plum">
             {isEnglish ? "Display name" : "Jina litakaloonekana"}
             <input value={displayName} onChange={(event) => setDisplayName(event.target.value)} minLength={2} maxLength={120} required className="w-full rounded-xl border border-plum/20 bg-white px-3 py-2 text-sm font-normal text-charcoal" />
+          </label>
+          <label className="block space-y-1 text-sm font-medium text-plum">
+            {isEnglish ? "Role" : "Nafasi"}
+            <input value={role} onChange={(event) => setRole(event.target.value)} maxLength={120} className="w-full rounded-xl border border-plum/20 bg-white px-3 py-2 text-sm font-normal text-charcoal" />
+          </label>
+          <label className="block space-y-1 text-sm font-medium text-plum">
+            {isEnglish ? "Short bio" : "Maelezo mafupi"}
+            <textarea value={bio} onChange={(event) => setBio(event.target.value)} maxLength={2000} rows={4} className="w-full rounded-xl border border-plum/20 bg-white px-3 py-2 text-sm font-normal text-charcoal" />
+          </label>
+          <label className="block space-y-1 text-sm font-medium text-plum">
+            {isEnglish ? "Phone" : "Simu"}
+            <input value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={32} className="w-full rounded-xl border border-plum/20 bg-white px-3 py-2 text-sm font-normal text-charcoal" />
+          </label>
+          <label className="block space-y-1 text-sm font-medium text-plum">
+            {isEnglish ? "Email" : "Barua pepe"}
+            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} className="w-full rounded-xl border border-plum/20 bg-white px-3 py-2 text-sm font-normal text-charcoal" />
           </label>
           <p className="text-xs text-charcoal/60">JPEG, PNG au WebP · hadi MB 5</p>
           <button type="submit" disabled={saving} className="btn-primary">

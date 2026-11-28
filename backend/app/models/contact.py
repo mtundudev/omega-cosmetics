@@ -12,4 +12,6 @@ class ContactInquiry(Base):
     phone = Column(String(50), nullable=True)
     message = Column(Text, nullable=False)
     replied = Column(Boolean, default=False, nullable=False)
+    reply_message = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+    replied_at = Column(DateTime, nullable=True)

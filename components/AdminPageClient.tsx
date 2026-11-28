@@ -4,16 +4,29 @@ import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import AdminLoginForm from "@/components/AdminLoginForm";
-import AdminOperations from "@/components/AdminOperations";
-import AdminProductManager from "@/components/AdminProductManager";
-import AdminProfileManager from "@/components/AdminProfileManager";
-import AdminServiceManager from "@/components/AdminServiceManager";
-import SalesDashboard from "@/components/SalesDashboard";
+import dynamic from "next/dynamic";
 import { API_BASE_URL, getApiError, type AdminOverview, type OrderRow, type SalesMetrics } from "@/lib/api";
 import { useSitePreferences } from "@/lib/preferences";
 
-type AdminProfile = { display_name: string; avatar_path: string | null };
-type AdminTab = "overview" | "orders" | "products" | "services" | "messages" | "reviews" | "profile";
+const AdminOperations = dynamic(() => import("@/components/AdminOperations"));
+const AdminProductManager = dynamic(() => import("@/components/AdminProductManager"));
+const AdminProfileManager = dynamic(() => import("@/components/AdminProfileManager"));
+const AdminServiceManager = dynamic(() => import("@/components/AdminServiceManager"));
+const AdminAboutManager = dynamic(() => import("@/components/AdminAboutManager"));
+const AdminLandingManager = dynamic(() => import("@/components/AdminLandingManager"));
+const AdminGalleryManager = dynamic(() => import("@/components/AdminGalleryManager"));
+const AdminOfferManager = dynamic(() => import("@/components/AdminOfferManager"));
+const SalesDashboard = dynamic(() => import("@/components/SalesDashboard"));
+
+type AdminProfile = {
+  display_name: string;
+  avatar_path: string | null;
+  role: string;
+  bio: string;
+  phone: string;
+  email: string;
+};
+type AdminTab = "overview" | "orders" | "products" | "offers" | "services" | "landing" | "gallery" | "about" | "messages" | "reviews" | "profile";
 
 export default function AdminPageClient() {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
@@ -131,9 +144,11 @@ export default function AdminPageClient() {
 
   if (!authenticated) {
     return (
-      <div className="space-y-5">
-        {error && <p role="alert" className="mx-auto max-w-md rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-        <AdminLoginForm onSuccess={handleLoginSuccess} />
+      <div className="flex min-h-[65vh] items-center justify-center py-4">
+        <div className="w-full space-y-5">
+          {error && <p role="alert" className="mx-auto max-w-md rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+          <AdminLoginForm onSuccess={handleLoginSuccess} />
+        </div>
       </div>
     );
   }
@@ -142,14 +157,18 @@ export default function AdminPageClient() {
     { id: "overview", sw: "Muhtasari", en: "Overview" },
     { id: "orders", sw: "Oda", en: "Orders" },
     { id: "products", sw: "Dhibiti Bidhaa", en: "Manage Products" },
+    { id: "offers", sw: "Ofa", en: "Offers" },
     { id: "services", sw: "Huduma", en: "Services" },
+    { id: "landing", sw: "Picha za Mwanzo", en: "Home Slideshow" },
+    { id: "gallery", sw: "Gallery", en: "Gallery" },
+    { id: "about", sw: "Kuhusu Sisi", en: "About Us" },
     { id: "messages", sw: "Ujumbe", en: "Messages" },
     { id: "reviews", sw: "Maoni", en: "Reviews" },
     { id: "profile", sw: "Wasifu", en: "Profile" }
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="animate-dashboardIn space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-plum px-5 py-5 text-cream sm:px-7">
         <div className="flex min-w-0 items-center gap-4">
           {profile?.avatar_path ? (
@@ -212,7 +231,11 @@ export default function AdminPageClient() {
         )}
         {tab === "orders" && <AdminOperations view="orders" />}
         {tab === "products" && <AdminProductManager />}
+        {tab === "offers" && <AdminOfferManager />}
         {tab === "services" && <AdminServiceManager />}
+        {tab === "landing" && <AdminLandingManager />}
+        {tab === "gallery" && <AdminGalleryManager />}
+        {tab === "about" && <AdminAboutManager />}
         {tab === "messages" && <AdminOperations view="messages" />}
         {tab === "reviews" && <AdminOperations view="reviews" />}
         {tab === "profile" && <AdminProfileManager onSaved={(nextProfile) => setProfile(nextProfile)} />}

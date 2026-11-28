@@ -11,11 +11,39 @@ import { BRAND } from "@/lib/nav";
 import { useSitePreferences } from "@/lib/preferences";
 import { useStoreProducts } from "@/lib/use-store-products";
 import { useStoreServices } from "@/lib/use-store-services";
+import { useEffect, useState } from "react";
+import { API_BASE_URL, getImageUrl } from "@/lib/api";
+
+type LandingSlide = {
+  id: number;
+  image_path: string;
+  title_sw: string;
+  title_en: string;
+  caption_sw: string;
+  caption_en: string;
+};
 
 export default function HomePage() {
   const { t, language } = useSitePreferences();
   const { products, loading: productsLoading, error: productsError } = useStoreProducts();
   const { services, error: serviceError } = useStoreServices();
+  const [slides, setSlides] = useState<LandingSlide[]>([]);
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/landing-slides`)
+      .then(async (response) => response.ok ? response.json() : [])
+      .then((result) => setSlides(Array.isArray(result) ? result as LandingSlide[] : []))
+      .catch(() => setSlides([]));
+  }, []);
+
+  useEffect(() => {
+    if (slides.length < 2) return;
+    const timer = window.setInterval(() => {
+      setActiveSlide((current) => (current + 1) % slides.length);
+    }, 5500);
+    return () => window.clearInterval(timer);
+  }, [slides.length]);
   const whatsappUrl = `https://wa.me/${BRAND.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(
     language === "sw"
       ? "Habari, naomba ushauri wa kuchagua bidhaa za urembo."
@@ -63,23 +91,33 @@ export default function HomePage() {
             </div>
 
             <div className="group relative min-h-[360px] overflow-hidden sm:min-h-[480px] lg:min-h-[600px]">
-              <Image
-                src="/products/makeup_artist_model.jpg"
-                alt={language === "sw"
-                  ? "Muonekano wa vipodozi na urembo kutoka Omega Cosmetics"
-                  : "Beauty and cosmetics inspiration from Omega Cosmetics"}
-                fill
-                priority
-                sizes="(min-width: 1024px) 48vw, 100vw"
-                className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.03]"
-              />
+              {(slides.length ? slides : [{ id: 0, image_path: "/products/makeup_artist_model.jpg", title_sw: "", title_en: "", caption_sw: "", caption_en: "" }]).map((slide, index) => (
+                <Image
+                  key={slide.id}
+                  src={getImageUrl(slide.image_path)}
+                  alt={language === "sw"
+                    ? slide.title_sw || "Muonekano wa vipodozi na urembo kutoka Omega Cosmetics"
+                    : slide.title_en || "Beauty and cosmetics inspiration from Omega Cosmetics"}
+                  fill
+                  priority={index === 0}
+                  sizes="(min-width: 1024px) 48vw, 100vw"
+                  unoptimized={slide.image_path.startsWith("/uploads/")}
+                  className={`absolute inset-0 object-cover object-center transition-opacity duration-1000 ${
+                    index === (activeSlide % Math.max(slides.length, 1)) ? "opacity-100" : "opacity-0"
+                  } ${index === (activeSlide % Math.max(slides.length, 1)) ? "motion-safe:animate-heroZoom" : ""}`}
+                />
+              ))}
               <div className="absolute inset-0 bg-gradient-to-t from-plum/75 via-plum/10 to-transparent lg:bg-gradient-to-l lg:from-transparent lg:via-plum/5 lg:to-plum/30" />
               <div className="absolute bottom-5 left-5 right-5 rounded-2xl border border-white/30 bg-cream/95 p-4 text-plum shadow-xl backdrop-blur sm:bottom-8 sm:left-8 sm:right-auto sm:max-w-xs sm:p-5">
                 <p className="section-eyebrow">
-                  {language === "sw" ? "Urembo unaokufaa" : "Beauty that feels like you"}
+                  {slides.length
+                    ? (language === "sw" ? slides[activeSlide % slides.length].title_sw : slides[activeSlide % slides.length].title_en) || (language === "sw" ? "Urembo unaokufaa" : "Beauty that feels like you")
+                    : (language === "sw" ? "Urembo unaokufaa" : "Beauty that feels like you")}
                 </p>
                 <p className="mt-2 font-display text-lg font-semibold">
-                  {language === "sw" ? "Chagua kwa kujiamini." : "Choose with confidence."}
+                  {slides.length
+                    ? (language === "sw" ? slides[activeSlide % slides.length].caption_sw : slides[activeSlide % slides.length].caption_en) || (language === "sw" ? "Chagua kwa kujiamini." : "Choose with confidence.")
+                    : (language === "sw" ? "Chagua kwa kujiamini." : "Choose with confidence.")}
                 </p>
                 <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex text-sm font-semibold text-rose-dark hover:underline">
                   {language === "sw" ? "Ongea na mtaalamu wetu" : "Talk to our beauty team"} ↗

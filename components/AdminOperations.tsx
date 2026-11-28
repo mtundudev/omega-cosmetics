@@ -12,6 +12,8 @@ type ContactRow = {
   phone: string | null;
   message: string;
   replied: boolean;
+  reply_message?: string | null;
+  replied_at?: string | null;
   created_at: string;
 };
 
@@ -41,6 +43,7 @@ export default function AdminOperations({ view }: AdminOperationsProps) {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | string | null>(null);
   const [error, setError] = useState("");
+  const [replyDrafts, setReplyDrafts] = useState<Record<number, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -103,6 +106,31 @@ export default function AdminOperations({ view }: AdminOperationsProps) {
       setContacts((current) => current.map((item) => item.id === contact.id ? { ...item, replied: !item.replied } : item));
     } catch (updateError) {
       setError(updateError instanceof Error ? updateError.message : "Imeshindikana kubadili hali ya ujumbe.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function sendContactReply(contact: ContactRow) {
+    const message = (replyDrafts[contact.id] ?? "").trim();
+    if (message.length < 2) {
+      setError(isEnglish ? "Write a reply before sending." : "Andika jibu kabla ya kulituma.");
+      return;
+    }
+    setBusyId(contact.id);
+    setError("");
+    try {
+      const response = await fetch(`${API_BASE_URL}/contact/${contact.id}/reply`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message })
+      });
+      const result = await readJson<ContactRow>(response, "Imeshindikana kutuma jibu kwa mteja.");
+      setContacts((current) => current.map((item) => item.id === contact.id ? result : item));
+      setReplyDrafts((current) => ({ ...current, [contact.id]: "" }));
+    } catch (replyError) {
+      setError(replyError instanceof Error ? replyError.message : "Imeshindikana kutuma jibu kwa mteja.");
     } finally {
       setBusyId(null);
     }
@@ -225,6 +253,41 @@ export default function AdminOperations({ view }: AdminOperationsProps) {
                 </button>
               </div>
               <p className="mt-3 whitespace-pre-wrap text-sm text-charcoal/80">{contact.message}</p>
+              {contact.reply_message && (
+                <div className="mt-4 rounded-xl bg-green-50 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-green-800">{isEnglish ? "Your reply" : "Jibu lako"}</p>
+                  <p className="mt-2 whitespace-pre-wrap text-sm text-green-900">{contact.reply_message}</p>
+                  {contact.replied_at && <p className="mt-2 text-xs text-green-800/70">{new Date(contact.replied_at).toLocaleString(isEnglish ? "en-TZ" : "sw-TZ")}</p>}
+                </div>
+              )}
+              <form
+                onSubmit={(event) => { event.preventDefault(); void sendContactReply(contact); }}
+                className="mt-4 space-y-3 rounded-xl border border-plum/10 p-4"
+              >
+                <label className="block space-y-1 text-sm font-medium text-plum">
+                  {isEnglish ? "Reply to customer by email" : "Mjibu mteja kwa barua pepe"}
+                  <textarea
+                    value={replyDrafts[contact.id] ?? ""}
+                    onChange={(event) => setReplyDrafts((current) => ({ ...current, [contact.id]: event.target.value }))}
+                    required
+                    minLength={2}
+                    maxLength={5000}
+                    rows={3}
+                    placeholder={isEnglish ? "Write your reply..." : "Andika jibu lako..."}
+                    className="w-full rounded-xl border border-plum/20 bg-white px-3 py-2 font-normal text-charcoal"
+                  />
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <button type="submit" disabled={busyId === contact.id} className="btn-primary px-4 py-2">
+                    {busyId === contact.id ? (isEnglish ? "Sending..." : "Inatuma...") : (isEnglish ? "Send reply" : "Tuma jibu")}
+                  </button>
+                  {contact.replied && (
+                    <button type="button" disabled={busyId === contact.id} onClick={() => void updateContact(contact)} className="btn-secondary px-4 py-2">
+                      {isEnglish ? "Reopen message" : "Fungua tena ujumbe"}
+                    </button>
+                  )}
+                </div>
+              </form>
               <p className="mt-3 text-xs text-charcoal/50">{new Date(contact.created_at).toLocaleString(isEnglish ? "en-TZ" : "sw-TZ")} · {contact.replied ? (isEnglish ? "Replied" : "Umejibiwa") : (isEnglish ? "Needs reply" : "Inahitaji jibu")}</p>
             </article>
           ))}

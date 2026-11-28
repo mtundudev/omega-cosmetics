@@ -70,6 +70,20 @@ def send_contact_email(name: str, email: str, phone: Optional[str], message: str
     return send_email(subject, text, html_body)
 
 
+def send_contact_reply(name: str, email: str, reply: str) -> bool:
+    safe_name = html.escape(name)
+    safe_reply = html.escape(reply).replace("\n", "<br/>")
+    text = f"Habari {name},\n\n{reply}\n\nAsante,\n{settings.BRAND_NAME}"
+    html_body = f"""
+    <div style="font-family:Arial,sans-serif;max-width:600px;color:#2B2320;">
+      <p>Habari {safe_name},</p>
+      <div style="white-space:normal;line-height:1.6;">{safe_reply}</div>
+      <p>Asante,<br/>{html.escape(settings.BRAND_NAME)}</p>
+    </div>
+    """
+    return send_email(f"Jibu kutoka {settings.BRAND_NAME}", text, html_body, to_email=email)
+
+
 def send_order_email(
     order_ref: str,
     name: str,

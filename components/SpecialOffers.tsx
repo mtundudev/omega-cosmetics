@@ -2,6 +2,7 @@ import Image from "next/image";
 import AddToCartButton from "@/components/AddToCartButton";
 import SectionHeading from "@/components/SectionHeading";
 import { getImageUrl } from "@/lib/api";
+import { handleMissingProductImage } from "@/lib/images";
 import { formatTZS } from "@/lib/cart-config";
 import type { Product } from "@/lib/data";
 import { useSitePreferences } from "@/lib/preferences";
@@ -47,6 +48,7 @@ export default function SpecialOffers({ products, loading, error }: SpecialOffer
                     sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                     className="object-cover"
                     unoptimized={product.image.startsWith("/uploads/")}
+                    onError={handleMissingProductImage}
                   />
                   <span className="absolute left-4 top-4 rounded-full bg-rose-dark px-4 py-2 text-sm font-bold text-white shadow">
                     {language === "sw" ? `PUNGUZO LA ${product.discountPercent}%` : `${product.discountPercent}% OFF`}

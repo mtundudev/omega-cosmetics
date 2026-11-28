@@ -6,6 +6,7 @@ import type { Product } from "@/lib/data";
 import AddToCartButton from "./AddToCartButton";
 import { useSitePreferences } from "@/lib/preferences";
 import { getImageUrl } from "@/lib/api";
+import { handleMissingProductImage } from "@/lib/images";
 import { formatTZS } from "@/lib/cart-config";
 
 type ProductGridProps = {
@@ -58,6 +59,7 @@ export default function ProductGrid({ products }: ProductGridProps) {
                 sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                 className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
                 unoptimized={product.image.startsWith("/uploads/")}
+                onError={handleMissingProductImage}
               />
             </div>
             <div className="p-5 sm:p-6">

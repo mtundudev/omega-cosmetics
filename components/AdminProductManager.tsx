@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { API_BASE_URL, getApiError, getImageUrl } from "@/lib/api";
 import { useSitePreferences } from "@/lib/preferences";
 import Image from "next/image";
+import { handleMissingProductImage } from "@/lib/images";
 
 type Product = {
   id: number;
@@ -318,6 +319,7 @@ export default function AdminProductManager() {
               height={128}
               unoptimized
               className="mt-2 h-32 w-32 rounded-xl object-cover"
+              onError={handleMissingProductImage}
             />
           )}
         </label>

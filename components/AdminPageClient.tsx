@@ -34,6 +34,7 @@ export default function AdminPageClient() {
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [metrics, setMetrics] = useState<SalesMetrics | null>(null);
   const [profile, setProfile] = useState<AdminProfile | null>(null);
+  const [failedAvatarPath, setFailedAvatarPath] = useState<string | null>(null);
   const [tab, setTab] = useState<AdminTab>("overview");
   const [error, setError] = useState("");
   const { language } = useSitePreferences();
@@ -166,19 +167,26 @@ export default function AdminPageClient() {
     { id: "reviews", sw: "Maoni", en: "Reviews" },
     { id: "profile", sw: "Wasifu", en: "Profile" }
   ];
+  const avatarPath = profile?.avatar_path ?? null;
+  const avatarSrc = avatarPath
+    ? avatarPath.startsWith("/uploads/")
+      ? `${API_BASE_URL.replace(/\/api\/v1$/, "")}${avatarPath}`
+      : avatarPath
+    : null;
 
   return (
     <div className="animate-dashboardIn space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-plum px-5 py-5 text-cream sm:px-7">
         <div className="flex min-w-0 items-center gap-4">
-          {profile?.avatar_path ? (
+          {avatarSrc && avatarPath !== failedAvatarPath ? (
             <Image
-              src={profile.avatar_path.startsWith("/uploads/") ? `${API_BASE_URL.replace(/\/api\/v1$/, "")}${profile.avatar_path}` : profile.avatar_path}
-              alt={profile.display_name}
+              src={avatarSrc}
+              alt={profile?.display_name ?? "Admin"}
               width={56}
               height={56}
               unoptimized
               className="h-14 w-14 rounded-full border-2 border-gold object-cover"
+              onError={() => setFailedAvatarPath(avatarPath)}
             />
           ) : (
             <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gold/20 font-display text-xl font-bold text-gold">

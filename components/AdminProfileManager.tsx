@@ -26,6 +26,7 @@ export default function AdminProfileManager({ onSaved }: AdminProfileManagerProp
   const [email, setEmail] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
+  const [failedPreview, setFailedPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -128,6 +129,9 @@ export default function AdminProfileManager({ onSaved }: AdminProfileManagerProp
   }
 
   if (loading) return <p role="status" className="text-sm text-charcoal/70">{isEnglish ? "Loading profile..." : "Inapakia wasifu..."}</p>;
+  const previewSrc = preview.startsWith("/uploads/")
+    ? `${API_BASE_URL.replace(/\/api\/v1$/, "")}${preview}`
+    : preview;
 
   return (
     <section className="max-w-2xl">
@@ -137,8 +141,8 @@ export default function AdminProfileManager({ onSaved }: AdminProfileManagerProp
       {notice && <p role="status" className="mt-4 rounded-xl bg-green-50 px-4 py-3 text-sm text-green-700">{notice}</p>}
       <form onSubmit={handleSubmit} className="mt-6 grid gap-5 rounded-2xl border border-plum/10 p-5 sm:grid-cols-[160px_1fr] sm:p-6">
         <div className="flex flex-col items-center gap-3">
-          {preview ? (
-            <Image src={preview.startsWith("/uploads/") ? `${API_BASE_URL.replace(/\/api\/v1$/, "")}${preview}` : preview} alt={displayName} width={128} height={128} unoptimized className="h-32 w-32 rounded-full border-4 border-rose-light object-cover" />
+          {preview && failedPreview !== previewSrc ? (
+            <Image src={previewSrc} alt={displayName} width={128} height={128} unoptimized className="h-32 w-32 rounded-full border-4 border-rose-light object-cover" onError={() => setFailedPreview(previewSrc)} />
           ) : (
             <div className="grid h-32 w-32 place-items-center rounded-full bg-rose-light/30 font-display text-4xl font-semibold text-plum">
               {displayName.slice(0, 1).toUpperCase()}

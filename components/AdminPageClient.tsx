@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import AdminLoginForm from "@/components/AdminLoginForm";
 import dynamic from "next/dynamic";
-import { API_BASE_URL, getApiError, type AdminOverview, type OrderRow, type SalesMetrics } from "@/lib/api";
+import { API_BASE_URL, getApiError, type AdminOverview, type SalesMetrics } from "@/lib/api";
 import { useSitePreferences } from "@/lib/preferences";
 
 const AdminOperations = dynamic(() => import("@/components/AdminOperations"));
@@ -16,6 +16,7 @@ const AdminAboutManager = dynamic(() => import("@/components/AdminAboutManager")
 const AdminLandingManager = dynamic(() => import("@/components/AdminLandingManager"));
 const AdminGalleryManager = dynamic(() => import("@/components/AdminGalleryManager"));
 const AdminOfferManager = dynamic(() => import("@/components/AdminOfferManager"));
+const AdminPasswordManager = dynamic(() => import("@/components/AdminPasswordManager"));
 const SalesDashboard = dynamic(() => import("@/components/SalesDashboard"));
 
 type AdminProfile = {
@@ -26,48 +27,48 @@ type AdminProfile = {
   phone: string;
   email: string;
 };
-type AdminTab = "overview" | "orders" | "products" | "offers" | "services" | "landing" | "gallery" | "about" | "messages" | "reviews" | "profile";
+type AdminTab = "overview" | "orders" | "products" | "offers" | "services" | "landing" | "gallery" | "about" | "messages" | "reviews" | "profile" | "security";
 
 export default function AdminPageClient() {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
-  const [orders, setOrders] = useState<OrderRow[]>([]);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [metrics, setMetrics] = useState<SalesMetrics | null>(null);
   const [profile, setProfile] = useState<AdminProfile | null>(null);
   const [failedAvatarPath, setFailedAvatarPath] = useState<string | null>(null);
   const [tab, setTab] = useState<AdminTab>("overview");
   const [error, setError] = useState("");
+  const [loginNotice, setLoginNotice] = useState("");
+  const [dashboardLoading, setDashboardLoading] = useState(false);
   const { language } = useSitePreferences();
   const isEnglish = language === "en";
 
   const loadDashboard = useCallback(async () => {
+    setDashboardLoading(true);
     try {
-      const [overviewResponse, metricsResponse, ordersResponse, profileResponse] = await Promise.all([
+      const [overviewResponse, metricsResponse, profileResponse] = await Promise.all([
         fetch(`${API_BASE_URL}/admin/overview`, { credentials: "include" }),
         fetch(`${API_BASE_URL}/orders/metrics`, { credentials: "include" }),
-        fetch(`${API_BASE_URL}/orders?limit=100`, { credentials: "include" }),
         fetch(`${API_BASE_URL}/admin/profile`, { credentials: "include" })
       ]);
-      if ([overviewResponse, metricsResponse, ordersResponse, profileResponse].some((response) => response.status === 401)) {
+      if ([overviewResponse, metricsResponse, profileResponse].some((response) => response.status === 401)) {
         setAuthenticated(false);
         return;
       }
 
-      const [overviewData, metricsData, ordersData, profileData] = await Promise.all([
+      const [overviewData, metricsData, profileData] = await Promise.all([
         overviewResponse.json(),
         metricsResponse.json(),
-        ordersResponse.json(),
         profileResponse.json()
       ]);
       if (!overviewResponse.ok) throw new Error(getApiError(overviewData, "Imeshindikana kupakia takwimu."));
       if (!metricsResponse.ok) throw new Error(getApiError(metricsData, "Imeshindikana kupakia chati."));
-      if (!ordersResponse.ok) throw new Error(getApiError(ordersData, "Imeshindikana kupakia oda."));
       if (!profileResponse.ok) throw new Error(getApiError(profileData, "Imeshindikana kupakia wasifu."));
-      if (!Array.isArray(ordersData)) throw new Error("Orodha ya oda haiko katika muundo unaotarajiwa.");
+      if (!Array.isArray((metricsData as SalesMetrics).recent_orders)) {
+        throw new Error("Orodha ya oda haiko katika muundo unaotarajiwa.");
+      }
 
       setOverview(overviewData as AdminOverview);
       setMetrics(metricsData as SalesMetrics);
-      setOrders(ordersData as OrderRow[]);
       setProfile(profileData as AdminProfile);
       setAuthenticated(true);
       setError("");
@@ -77,6 +78,8 @@ export default function AdminPageClient() {
           ? loadError.message
           : "Imeshindikana kuwasiliana na FastAPI."
       );
+    } finally {
+      setDashboardLoading(false);
     }
   }, []);
 
@@ -95,6 +98,7 @@ export default function AdminPageClient() {
 
         if (!active) return;
         if (result.authenticated === true) {
+          setAuthenticated(true);
           await loadDashboard();
         } else {
           setAuthenticated(false);
@@ -117,7 +121,20 @@ export default function AdminPageClient() {
   }, [loadDashboard]);
 
   async function handleLoginSuccess() {
+    setLoginNotice("");
+    setAuthenticated(true);
     await loadDashboard();
+  }
+
+  function handlePasswordChanged() {
+    setLoginNotice(isEnglish
+      ? "Password changed. Sign in again with your new password."
+      : "Password imebadilishwa. Ingia tena kwa kutumia password mpya.");
+    setAuthenticated(false);
+    setOverview(null);
+    setMetrics(null);
+    setProfile(null);
+    setError("");
   }
 
   async function handleLogout() {
@@ -129,7 +146,6 @@ export default function AdminPageClient() {
       const result = await response.json();
       if (!response.ok) throw new Error(getApiError(result, "Imeshindikana kutoka."));
       setAuthenticated(false);
-      setOrders([]);
       setOverview(null);
       setMetrics(null);
       setProfile(null);
@@ -147,6 +163,7 @@ export default function AdminPageClient() {
     return (
       <div className="flex min-h-[65vh] items-center justify-center py-4">
         <div className="w-full space-y-5">
+          {loginNotice && <p role="status" className="mx-auto max-w-md rounded-xl bg-green-50 px-4 py-3 text-sm text-green-800">{loginNotice}</p>}
           {error && <p role="alert" className="mx-auto max-w-md rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
           <AdminLoginForm onSuccess={handleLoginSuccess} />
         </div>
@@ -165,7 +182,8 @@ export default function AdminPageClient() {
     { id: "about", sw: "Kuhusu Sisi", en: "About Us" },
     { id: "messages", sw: "Ujumbe", en: "Messages" },
     { id: "reviews", sw: "Maoni", en: "Reviews" },
-    { id: "profile", sw: "Wasifu", en: "Profile" }
+    { id: "profile", sw: "Wasifu", en: "Profile" },
+    { id: "security", sw: "Badili Password", en: "Change Password" }
   ];
   const avatarPath = profile?.avatar_path ?? null;
   const avatarSrc = avatarPath
@@ -217,7 +235,7 @@ export default function AdminPageClient() {
 
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
-      <nav aria-label={isEnglish ? "Admin sections" : "Sehemu za admin"} className="flex gap-2 overflow-x-auto rounded-2xl border border-plum/10 bg-white p-2">
+      <nav aria-label={isEnglish ? "Admin sections" : "Sehemu za admin"} className="scroll-mt-28 flex gap-2 overflow-x-auto rounded-2xl border border-plum/10 bg-white p-2">
         {tabs.map((item) => (
           <button
             key={item.id}
@@ -234,8 +252,11 @@ export default function AdminPageClient() {
       </nav>
 
       <section className="min-h-72 rounded-3xl border border-plum/10 bg-white p-5 shadow-sm sm:p-7">
-        {tab === "overview" && overview && metrics && (
-          <SalesDashboard orders={orders} overview={overview} metrics={metrics} />
+        {tab === "overview" && overview && metrics && <SalesDashboard overview={overview} metrics={metrics} />}
+        {tab === "overview" && dashboardLoading && (
+          <p role="status" className="text-sm text-charcoal/70">
+            {isEnglish ? "Loading dashboard data..." : "Inapakia takwimu za dashibodi..."}
+          </p>
         )}
         {tab === "orders" && <AdminOperations view="orders" />}
         {tab === "products" && <AdminProductManager />}
@@ -247,6 +268,7 @@ export default function AdminPageClient() {
         {tab === "messages" && <AdminOperations view="messages" />}
         {tab === "reviews" && <AdminOperations view="reviews" />}
         {tab === "profile" && <AdminProfileManager onSaved={(nextProfile) => setProfile(nextProfile)} />}
+        {tab === "security" && <AdminPasswordManager onChanged={handlePasswordChanged} />}
       </section>
     </div>
   );

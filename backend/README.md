@@ -116,7 +116,7 @@ Seva itaanza kwenye: `http://127.0.0.1:8000`
 | `/api/v1/services/{id}` | PATCH | Hariri huduma au ibadilishe ionekane/ifichwe | Admin |
 | `/api/v1/services?include_inactive=true` | GET | Orodha ya huduma zote, hata zilizofichwa | Admin |
 
-Admin login hutumia cookie ya HTTP-only iliyosainiwa na backend. Weka `COOKIE_SECURE=true` kwa production inayotumia HTTPS. Ikiwa frontend na API ziko kwenye domains tofauti, weka pia `COOKIE_SAMESITE=none`. `CORS_ORIGINS` lazima iwe na origin ya frontend. Endpoint za admin zinahitaji session hiyo; password chaguomsingi haipo.
+Admin login hutumia cookie ya HTTP-only iliyosainiwa na backend. Weka `COOKIE_SECURE=true` kwa production inayotumia HTTPS. Ikiwa frontend na API ziko kwenye domains tofauti, weka pia `COOKIE_SAMESITE=none`. `CORS_ORIGINS` lazima iwe na origin ya frontend. Endpoint za admin zinahitaji session hiyo; password chaguomsingi haipo. Admin anaweza kubadili password kwenye dashibodi; password mpya huhifadhiwa kama hash kwenye database, na sessions zote za awali hufutwa hivyo admin anatakiwa kuingia tena.
 
 Dashboard ya admin katika `/admin/mauzo` inaweza kuongeza, kurekebisha, kuficha/kuonyesha na kufuta bidhaa. Bidhaa hazina orodha ya mfano iliyowekwa kwenye frontend au seed ya backend; database mpya huanza bila bidhaa na katalogi ya mbele huonyesha bidhaa zilizopo FastAPI pekee. Bidhaa zilizohifadhiwa tayari kwenye database hazifutwi na mabadiliko haya.
 

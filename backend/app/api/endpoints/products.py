@@ -26,7 +26,7 @@ def list_products(
     db: Session = Depends(get_db)
 ):
     """List all available products with optional category and keyword search filters."""
-    if include_inactive and not is_authenticated_admin(request):
+    if include_inactive and not is_authenticated_admin(request, db):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Hujaidhinishwa kama admin. Tafadhali ingia kwanza."

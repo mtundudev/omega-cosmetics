@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Response, Request, status, HTTPException, Depends
 from sqlalchemy.orm import Session
 from backend.app.db.session import get_db
+from backend.app.models.admin_credential import AdminCredential
 from backend.app.models.admin_profile import AdminProfile
 from backend.app.schemas.admin import AdminProfileOut, AdminProfileUpdate
 from backend.app.schemas.order import AdminOverview
@@ -8,19 +9,22 @@ from backend.app.core.config import settings
 from backend.app.core.security import (
     create_admin_session,
     is_authenticated_admin,
+    hash_password,
     require_admin,
     verify_password,
 )
-from backend.app.schemas.auth import AdminLogin, TokenResponse, AdminStatus
+from backend.app.schemas.auth import AdminLogin, AdminPasswordChange, TokenResponse, AdminStatus
 from backend.app.services.order_service import get_admin_overview
 
 router = APIRouter(prefix="/admin", tags=["Admin Auth"])
 
 
 @router.post("/login", response_model=TokenResponse)
-def admin_login(payload: AdminLogin, response: Response):
+def admin_login(payload: AdminLogin, response: Response, db: Session = Depends(get_db)):
     """Admin login endpoint setting HTTP-only session cookie."""
-    if not settings.ADMIN_PASSWORD:
+    credential = db.get(AdminCredential, 1)
+    stored_password = credential.password_hash if credential else settings.ADMIN_PASSWORD
+    if not stored_password:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Admin password bado haijasanidiwa kwenye mfumo."
@@ -31,7 +35,7 @@ def admin_login(payload: AdminLogin, response: Response):
             detail="Secret key haijasanidiwa kwenye mfumo."
         )
 
-    if not verify_password(payload.password, settings.ADMIN_PASSWORD):
+    if not verify_password(payload.password, stored_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Password sio sahihi."
@@ -39,7 +43,7 @@ def admin_login(payload: AdminLogin, response: Response):
 
     response.set_cookie(
         key=settings.ADMIN_SESSION_COOKIE,
-        value=create_admin_session(),
+        value=create_admin_session(credential.session_version if credential else 0),
         max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         httponly=True,
         samesite=settings.COOKIE_SAMESITE,
@@ -48,6 +52,42 @@ def admin_login(payload: AdminLogin, response: Response):
     )
 
     return TokenResponse(ok=True, message="Umefanikiwa kuingia.")
+
+
+@router.post("/change-password", response_model=TokenResponse)
+def change_admin_password(
+    payload: AdminPasswordChange,
+    response: Response,
+    db: Session = Depends(get_db),
+    _: bool = Depends(require_admin),
+):
+    credential = db.get(AdminCredential, 1)
+    current_password = credential.password_hash if credential else settings.ADMIN_PASSWORD
+    if not current_password or not verify_password(payload.current_password, current_password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Password ya sasa si sahihi.",
+        )
+    if verify_password(payload.new_password, current_password):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password mpya lazima iwe tofauti na ya sasa.",
+        )
+
+    if credential is None:
+        credential = AdminCredential(id=1, password_hash="", session_version=0)
+        db.add(credential)
+    credential.password_hash = hash_password(payload.new_password)
+    credential.session_version += 1
+    db.commit()
+    response.delete_cookie(
+        key=settings.ADMIN_SESSION_COOKIE,
+        path="/",
+        secure=settings.COOKIE_SECURE,
+        httponly=True,
+        samesite=settings.COOKIE_SAMESITE,
+    )
+    return TokenResponse(ok=True, message="Password imebadilishwa. Ingia tena kwa password mpya.")
 
 
 @router.post("/logout")
@@ -64,9 +104,9 @@ def admin_logout(response: Response):
 
 
 @router.get("/me", response_model=AdminStatus)
-def check_admin_status(request: Request):
+def check_admin_status(request: Request, db: Session = Depends(get_db)):
     """Check if the current session has admin privileges."""
-    is_auth = is_authenticated_admin(request)
+    is_auth = is_authenticated_admin(request, db)
     return AdminStatus(authenticated=is_auth, user="admin")
 
 

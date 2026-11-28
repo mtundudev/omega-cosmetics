@@ -90,4 +90,5 @@ export type SalesMetrics = {
   avg_order: number;
   revenue_by_day: { day: string; total: number }[];
   top_products: { name: string; quantity: number }[];
+  recent_orders: OrderRow[];
 };

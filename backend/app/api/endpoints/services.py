@@ -19,7 +19,7 @@ def list_services(
     include_inactive: bool = Query(default=False),
     db: Session = Depends(get_db),
 ):
-    if include_inactive and not is_authenticated_admin(request):
+    if include_inactive and not is_authenticated_admin(request, db):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Hujaidhinishwa kama admin. Tafadhali ingia kwanza.",

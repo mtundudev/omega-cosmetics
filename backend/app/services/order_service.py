@@ -6,7 +6,7 @@ import secrets
 from collections import defaultdict
 from typing import List, Optional, Tuple, Dict, Any
 from sqlalchemy.orm import Session
-from sqlalchemy import desc, func
+from sqlalchemy import case, desc, func
 from backend.app.models.contact import ContactInquiry
 from backend.app.models.order import Order
 from backend.app.models.product import Product
@@ -128,22 +128,21 @@ def get_all_orders(db: Session, skip: int = 0, limit: int = 100) -> List[Order]:
 
 
 def get_sales_metrics(db: Session) -> SalesMetrics:
-    total_orders, total_revenue = (
-        db.query(func.count(Order.id), func.coalesce(func.sum(Order.total), 0))
-        .one()
-    )
-    total_orders = int(total_orders)
-    total_revenue = float(total_revenue)
-    avg_order = (total_revenue / total_orders) if total_orders > 0 else 0.0
-
     revenue_map: Dict[str, float] = defaultdict(float)
     revenue_rows = (
-        db.query(func.date(Order.created_at), func.sum(Order.total))
+        db.query(
+            func.date(Order.created_at),
+            func.count(Order.id),
+            func.coalesce(func.sum(Order.total), 0),
+        )
         .group_by(func.date(Order.created_at))
         .order_by(func.date(Order.created_at).asc())
         .all()
     )
-    for day, daily_total in revenue_rows:
+    total_orders = sum(int(order_count or 0) for _, order_count, _ in revenue_rows)
+    total_revenue = sum(float(daily_total or 0) for _, _, daily_total in revenue_rows)
+    avg_order = (total_revenue / total_orders) if total_orders > 0 else 0.0
+    for day, _, daily_total in revenue_rows:
         day_str = datetime.datetime.strptime(str(day)[:10], "%Y-%m-%d").strftime("%d/%m")
         revenue_map[day_str] += float(daily_total or 0)
 
@@ -205,74 +204,53 @@ def get_sales_metrics(db: Session) -> SalesMetrics:
 
 
 def get_admin_overview(db: Session) -> AdminOverview:
-    total_orders = db.query(func.count(Order.id)).scalar() or 0
-    total_products = db.query(func.count(Product.id)).scalar() or 0
-    active_products = (
-        db.query(func.count(Product.id))
-        .filter(Product.is_active.is_(True))
-        .scalar()
-        or 0
-    )
-    total_contacts = db.query(func.count(ContactInquiry.id)).scalar() or 0
-    unanswered_contacts = (
-        db.query(func.count(ContactInquiry.id))
-        .filter(ContactInquiry.replied.is_(False))
-        .scalar()
-        or 0
-    )
-    total_reviews = db.query(func.count(Review.id)).scalar() or 0
-    pending_reviews = (
-        db.query(func.count(Review.id))
-        .filter(Review.approved.is_(False))
-        .scalar()
-        or 0
-    )
-    pending_orders = (
-        db.query(func.count(Order.id))
-        .filter(Order.status == "pending")
-        .scalar()
-        or 0
-    )
-    paid_orders = (
-        db.query(func.count(Order.id))
-        .filter(Order.payment_status == "paid")
-        .scalar()
-        or 0
-    )
-    unpaid_orders = (
-        db.query(func.count(Order.id))
-        .filter(Order.payment_status != "paid")
-        .scalar()
-        or 0
-    )
-    total_revenue = db.query(func.coalesce(func.sum(Order.total), 0)).scalar() or 0
-    paid_revenue = (
-        db.query(func.coalesce(func.sum(Order.total), 0))
-        .filter(Order.payment_status == "paid")
-        .scalar()
-        or 0
-    )
-    order_statuses = (
-        db.query(Order.status, func.count(Order.id))
-        .group_by(Order.status)
-        .all()
-    )
+    order_rows = db.query(
+        Order.status,
+        func.count(Order.id),
+        func.sum(case((Order.payment_status == "paid", 1), else_=0)),
+        func.sum(case((Order.payment_status != "paid", 1), else_=0)),
+        func.coalesce(func.sum(Order.total), 0),
+        func.coalesce(
+            func.sum(case((Order.payment_status == "paid", Order.total), else_=0)),
+            0,
+        ),
+    ).group_by(Order.status).order_by(Order.status).all()
+    total_orders = sum(int(row[1] or 0) for row in order_rows)
+    pending_orders = sum(int(row[1] or 0) for row in order_rows if row[0] == "pending")
+    paid_orders = sum(int(row[2] or 0) for row in order_rows)
+    unpaid_orders = sum(int(row[3] or 0) for row in order_rows)
+    total_revenue = sum(float(row[4] or 0) for row in order_rows)
+    paid_revenue = sum(float(row[5] or 0) for row in order_rows)
+
+    total_products, active_products = db.query(
+        func.count(Product.id),
+        func.sum(case((Product.is_active.is_(True), 1), else_=0)),
+    ).one()
+    total_contacts, unanswered_contacts = db.query(
+        func.count(ContactInquiry.id),
+        func.sum(case((ContactInquiry.replied.is_(False), 1), else_=0)),
+    ).one()
+    total_reviews, pending_reviews = db.query(
+        func.count(Review.id),
+        func.sum(case((Review.approved.is_(False), 1), else_=0)),
+    ).one()
+
     return AdminOverview(
-        total_products=total_products,
-        active_products=active_products,
+        total_products=int(total_products or 0),
+        active_products=int(active_products or 0),
         total_orders=total_orders,
         pending_orders=pending_orders,
         paid_orders=paid_orders,
         unpaid_orders=unpaid_orders,
-        total_revenue=float(total_revenue),
-        paid_revenue=float(paid_revenue),
-        total_contacts=total_contacts,
-        unanswered_contacts=unanswered_contacts,
-        total_reviews=total_reviews,
-        pending_reviews=pending_reviews,
+        total_revenue=total_revenue,
+        paid_revenue=paid_revenue,
+        total_contacts=int(total_contacts or 0),
+        unanswered_contacts=int(unanswered_contacts or 0),
+        total_reviews=int(total_reviews or 0),
+        pending_reviews=int(pending_reviews or 0),
         orders_by_status=[
-            StatusCount(status=status, count=count)
-            for status, count in order_statuses
+            StatusCount(status=status, count=int(count))
+            for status, count, *_ in order_rows
         ],
     )
 

@@ -29,7 +29,7 @@ def list_reviews(
     By default returns only approved reviews for public customers.
     If all_reviews=True and authenticated as admin, returns all reviews.
     """
-    if all_reviews and is_authenticated_admin(request):
+    if all_reviews and is_authenticated_admin(request, db):
         return service_get_all_reviews(db=db, skip=skip, limit=limit)
     return service_get_approved_reviews(db=db, skip=skip, limit=limit)
 

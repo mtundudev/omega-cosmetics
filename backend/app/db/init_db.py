@@ -6,6 +6,7 @@ from backend.app.models.review import Review
 from backend.app.models.admin_profile import AdminProfile
 from backend.app.models.service import StoreService
 from backend.app.models.gallery_image import GalleryImage
+from backend.app.models.admin_credential import AdminCredential
 from sqlalchemy import inspect, text
 
 INITIAL_REVIEWS = [

@@ -10,12 +10,11 @@ import {
   CartesianGrid,
   Cell
 } from "recharts";
-import { type AdminOverview, type OrderRow, type SalesMetrics } from "@/lib/api";
+import { type AdminOverview, type SalesMetrics } from "@/lib/api";
 import { formatTZS } from "@/lib/cart-config";
 import { useSitePreferences } from "@/lib/preferences";
 
 type SalesDashboardProps = {
-  orders: OrderRow[];
   overview: AdminOverview;
   metrics: SalesMetrics;
 };
@@ -28,7 +27,7 @@ const ORDER_STATUSES = [
   { status: "cancelled", color: "#B45B68" }
 ];
 
-export default function SalesDashboard({ orders, overview, metrics }: SalesDashboardProps) {
+export default function SalesDashboard({ overview, metrics }: SalesDashboardProps) {
   const { language } = useSitePreferences();
   const isEnglish = language === "en";
 
@@ -143,7 +142,7 @@ export default function SalesDashboard({ orders, overview, metrics }: SalesDashb
           <div className="rounded-2xl border border-plum/10 p-5 sm:p-6">
             <h2 className="font-display text-lg font-semibold text-plum">{isEnglish ? "Recent orders" : "Oda za hivi karibuni"}</h2>
             <div className="mt-4 space-y-3">
-              {orders.slice(0, 10).map((order) => (
+              {metrics.recent_orders.slice(0, 10).map((order) => (
                 <div
                   key={order.id}
                   className="flex flex-wrap items-center justify-between gap-2 border-b border-plum/10 pb-3 text-sm"
@@ -154,7 +153,7 @@ export default function SalesDashboard({ orders, overview, metrics }: SalesDashb
                   <span className="font-semibold text-plum">{formatTZS(order.total)}</span>
                 </div>
               ))}
-              {orders.length === 0 && <p className="text-sm text-charcoal/60">{isEnglish ? "No orders received yet." : "Bado hakuna oda zilizopokelewa."}</p>}
+              {metrics.recent_orders.length === 0 && <p className="text-sm text-charcoal/60">{isEnglish ? "No orders received yet." : "Bado hakuna oda zilizopokelewa."}</p>}
             </div>
           </div>
       </div>

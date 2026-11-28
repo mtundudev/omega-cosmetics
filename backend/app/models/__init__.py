@@ -8,5 +8,6 @@ from backend.app.models.service import StoreService
 from backend.app.models.about import AboutContent
 from backend.app.models.landing_slide import LandingSlide
 from backend.app.models.gallery_image import GalleryImage
+from backend.app.models.admin_credential import AdminCredential
 
-__all__ = ["Order", "Review", "ContactInquiry", "Product", "AdminProfile", "StoreService", "AboutContent", "LandingSlide", "GalleryImage"]
+__all__ = ["Order", "Review", "ContactInquiry", "Product", "AdminProfile", "StoreService", "AboutContent", "LandingSlide", "GalleryImage", "AdminCredential"]

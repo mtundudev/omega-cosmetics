@@ -1,10 +1,10 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.core.config import settings
-from app.db.init_db import init_db
-from app.api.api_v1 import api_router
-from app.api.endpoints import auth, orders, reviews, contact, products
+from fastapi.staticfiles import StaticFiles
+from backend.app.core.config import settings
+from backend.app.db.init_db import init_db
+from backend.app.api.api_v1 import api_router
 
 
 @asynccontextmanager
@@ -17,11 +17,14 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
-    description="Mtundu Cosmetics E-Commerce Backend API - Swahili & English Cosmetics Store",
+    description="Omega Cosmetics E-Commerce Backend API - Swahili & English Cosmetics Store",
     lifespan=lifespan,
     docs_url="/docs",
     redoc_url="/redoc"
 )
+if settings.MEDIA_STORAGE == "local":
+    settings.MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
+    app.mount("/uploads", StaticFiles(directory=settings.MEDIA_ROOT), name="uploads")
 
 # Configure CORS Middleware for Next.js frontend
 app.add_middleware(
@@ -32,15 +35,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include master API v1 router: /api/v1/...
 app.include_router(api_router, prefix=settings.API_V1_STR)
-
-# Also include top-level /api/... aliases for direct compatibility with Next.js frontend
-app.include_router(auth.router, prefix="/api")
-app.include_router(orders.router, prefix="/api")
-app.include_router(reviews.router, prefix="/api")
-app.include_router(contact.router, prefix="/api")
-app.include_router(products.router, prefix="/api")
 
 
 @app.get("/", tags=["Root"])
